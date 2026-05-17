@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Java
+**/target/
+*.class
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Terraform local state
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+
+# Logs
+*.log
+
+# LocalStack volume data
+volume/
+
+# Claude Code local settings
+.claude/
+
+# Test artifacts
+test_results*.txt
+large.png
+ecommerce_architecture_diagram.png
+generate_diagram.py
+list_models.py
+models_list.txt
