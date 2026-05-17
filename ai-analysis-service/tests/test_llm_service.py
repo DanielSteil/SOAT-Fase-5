@@ -104,3 +104,38 @@ def test_analyze_architecture_quota_error_is_non_retryable(mocker):
         analyze_architecture("MOCK_EXTRACTED_DATA")
 
     assert "Falha não-retryable" in str(exc.value)
+
+
+def test_mock_mode_returns_valid_result_without_calling_gemini(mocker):
+    # Business Rule: quando MOCK_LLM=True, o sistema retorna análise simulada
+    # sem nenhuma chamada ao provedor Gemini (útil para desenvolvimento local)
+    mocker.patch.object(settings, "MOCK_LLM", True)
+    mock_client_cls = mocker.patch("app.services.llm_service.genai.Client")
+
+    result = analyze_architecture("Microservices diagram with API Gateway and Auth Service")
+
+    assert isinstance(result, AnalysisResult)
+    assert len(result.components) > 0
+    assert len(result.risks) > 0
+    assert len(result.recommendations) > 0
+    assert all(isinstance(r.type, str) and isinstance(r.description, str) for r in result.risks)
+    mock_client_cls.assert_not_called()
+
+
+def test_mock_mode_disabled_calls_gemini(mocker):
+    # Business Rule: quando MOCK_LLM=False, o fluxo normal chama o Gemini
+    mocker.patch.object(settings, "MOCK_LLM", False)
+    mock_client_cls = mocker.patch("app.services.llm_service.genai.Client")
+    mock_client = mock_client_cls.return_value
+    mock_response = mocker.Mock()
+    mock_response.text = json.dumps({
+        "components": ["Load Balancer"],
+        "risks": [{"type": "Disponibilidade", "description": "Single AZ"}],
+        "recommendations": ["Deploy multi-AZ"],
+    })
+    mock_client.models.generate_content.return_value = mock_response
+
+    result = analyze_architecture("Architecture diagram text")
+
+    assert isinstance(result, AnalysisResult)
+    mock_client_cls.assert_called_once()

@@ -37,7 +37,7 @@ class StatusControllerTest {
     void shouldReturn200WhenStatusExists() throws Exception {
         Status status = Status.builder()
                 .diagramId("diag-200")
-                .state("PROCESSING")
+                .state("Em processamento")
                 .lastUpdatedAt(LocalDateTime.now())
                 .build();
 
@@ -48,7 +48,24 @@ class StatusControllerTest {
         mockMvc.perform(get("/api/v1/status/diag-200"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.diagramId").value("diag-200"))
-                .andExpect(jsonPath("$.state").value("PROCESSING"));
+                .andExpect(jsonPath("$.state").value("Em processamento"));
+    }
+
+    @Test
+    void shouldReturn200WithAllValidTransitionStates() throws Exception {
+        for (String validState : new String[]{"Recebido", "Em processamento", "Analisado", "Erro"}) {
+            Status status = Status.builder()
+                    .diagramId("diag-state")
+                    .state(validState)
+                    .lastUpdatedAt(LocalDateTime.now())
+                    .build();
+            when(updateStatusUseCase.getStatus("diag-state")).thenReturn(status);
+
+            buildMockMvc()
+                    .perform(get("/api/v1/status/diag-state"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.state").value(validState));
+        }
     }
 
     @Test
